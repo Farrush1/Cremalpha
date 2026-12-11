@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#130e0c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Cremalpha — Penghitung Espresso & Gramasi</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/styles.css?v=2">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header (PC & Mobile) -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="/icon.svg" alt="Cremalpha" class="brand-logo" width="36" height="36">
+        <div>
+          <h1 class="brand-title">Cremalpha</h1>
+          <p class="brand-subtitle" id="sync-badge">Memuat penyimpanan...</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="desktop-nav" aria-label="Navigasi utama">
+        <button class="nav-btn is-active" data-tab="brew" type="button">Catat & Counter</button>
+        <button class="nav-btn" data-tab="stats" type="button">Statistik Bulanan</button>
+        <button class="nav-btn" data-tab="history" type="button">Riwayat</button>
+        <button class="nav-btn" data-tab="settings" type="button">Pengaturan</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="theme-toggle-btn" class="icon-btn" type="button" title="Ganti Tema" aria-label="Ganti Tema">
+          <span id="theme-icon">☀️</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- TAB 1: BREW & COUNTER -->
+      <section id="tab-brew" class="tab-panel is-active" aria-labelledby="tab-brew-heading">
+        <div class="brew-grid">
+          <!-- Left / Top Column: Active Counter + Reset + Daily/Monthly Summary -->
+          <div class="brew-left">
+            <article class="card counter-card">
+              <div class="card-header">
+                <div>
+                  <span class="eyebrow">Counter Sesi Aktif</span>
+                  <h2 id="tab-brew-heading" class="card-title">Espresso Dibuat</h2>
+                </div>
+                <button id="reset-session-btn" class="btn btn-outline-danger btn-sm" type="button" title="Reset penghitung sesi ke 0 tanpa menghapus statistik bulanan">
+                  ↺ Reset Sesi
+                </button>
+              </div>
+
+              <div class="counter-hero">
+                <div class="counter-number-wrap">
+                  <span id="session-count" class="counter-number">0</span>
+                  <span class="counter-unit">shot</span>
+                </div>
+                <div class="counter-grams-grid">
+                  <div class="mini-stat">
+                    <span class="mini-label">Gramasi Kopi (Sesi)</span>
+                    <strong id="session-dose" class="mini-value">0 g</strong>
+                  </div>
+                  <div class="mini-stat">
+                    <span class="mini-label">Total Hasil (Yield)</span>
+                    <strong id="session-yield" class="mini-value">0 g</strong>
+                  </div>
+                </div>
+              </div>
+
+              <p class="helper-note" id="session-reset-info">
+                Tombol <strong>Reset Sesi</strong> meng-nol-kan counter di atas. Data riwayat &amp; statistik bulanan tetap tersimpan aman.
+              </p>
+
+              <!-- Quick 1-Tap Action -->
+              <button id="quick-shot-btn" class="btn btn-quick-shot" type="button">
+                <span class="quick-shot-plus">+1</span>
+                <span class="quick-shot-text">
+                  <strong>Tambah 1 Espresso Cepat</strong>
+                  <small id="quick-shot-label">Default: 18g dose → 36g yield</small>
+                </span>
+              </button>
+            </article>
+
+            <!-- Summary Cards: Today & Current Month -->
+            <div class="summary-pair">
+              <article class="card summary-card">
+                <div class="summary-top">
+                  <span class="eyebrow">Hari Ini</span>
+                  <span id="today-target-badge" class="pill-badge">0 / 3 shot</span>
+                </div>
+                <div class="summary-metrics">
+                  <div>
+                    <strong id="today-count" class="stat-big">0</strong>
+                    <span class="stat-sub">espresso</span>
+                  </div>
+                  <div class="text-right">
+                    <strong id="today-dose" class="stat-med">0 g</strong>
+                    <span class="stat-sub">kopi terpakai</span>
+                  </div>
+                </div>
+                <div class="progress-track" aria-label="Progress target harian">
+                  <div id="today-progress-bar" class="progress-fill" style="width: 0%"></div>
+                </div>
+              </article>
+
+              <article class="card summary-card">
+                <div class="summary-top">
+                  <span class="eyebrow" id="current-month-label">Bulan Ini</span>
+                  <button class="link-btn" data-jump-tab="stats" type="button">Lihat Grafik →</button>
+                </div>
+                <div class="summary-metrics">
+                  <div>
+                    <strong id="month-count" class="stat-big">0</strong>
+                    <span class="stat-sub">espresso</span>
+                  </div>
+                  <div class="text-right">
+                    <strong id="month-dose" class="stat-med">0 g</strong>
+                    <span class="stat-sub">total gramasi</span>
+                  </div>
+                </div>
+                <p class="stat-footnote" id="month-avg-footnote">Rata-rata 0 g / shot</p>
+              </article>
+            </div>
+          </div>
+
+          <!-- Right / Bottom Column: Detailed Gramasi & Timer Form -->
+          <div class="brew-right">
+            <article class="card form-card">
+              <div class="card-header">
+                <div>
+                  <span class="eyebrow">Input Detail &amp; Dial-In</span>
+                  <h2 class="card-title">Catat Gramasi Espresso</h2>
+                </div>
+                <span id="ratio-badge" class="ratio-pill">Rasio 1 : 2.0</span>
+              </div>
+
+              <form id="shot-form" class="shot-form">
+                <!-- Dose Gramasi -->
+                <div class="field-group">
+                  <div class="field-label-row">
+                    <label for="dose-input">Gramasi Kopi / Dose (g)</label>
+                    <span class="field-hint">Berat bubuk kopi</span>
+                  </div>
+                  <div class="stepper-row">
+                    <button class="stepper-btn" type="button" data-step-target="dose-input" data-step="-0.5">−0.5</button>
+                    <input id="dose-input" name="doseGrams" type="number" step="0.1" min="1" max="100" value="18" required>
+                    <button class="stepper-btn" type="button" data-step-target="dose-input" data-step="0.5">+0.5</button>
+                  </div>
+                  <div class="chip-row" id="dose-presets-row" aria-label="Preset gramasi kopi"></div>
+                </div>
+
+                <!-- Yield Gramasi -->
+                <div class="field-group">
+                  <div class="field-label-row">
+                    <label for="yield-input">Hasil Seduhan / Yield (g)</label>
+                    <button id="auto-ratio-btn" class="link-btn" type="button">Set 1:2</button>
+                  </div>
+                  <div class="stepper-row">
+                    <button class="stepper-btn" type="button" data-step-target="yield-input" data-step="-1">−1</button>
+                    <input id="yield-input" name="yieldGrams" type="number" step="0.5" min="0" max="300" value="36">
+                    <button class="stepper-btn" type="button" data-step-target="yield-input" data-step="1">+1</button>
+                  </div>
+                </div>
+
+                <!-- Built-in Shot Timer + Duration -->
+                <div class="field-group timer-box">
+                  <div class="field-label-row">
+                    <label for="duration-input">Timer Ekstraksi (detik)</label>
+                    <span class="field-hint">Ideal espresso: 25–32 dtk</span>
+                  </div>
+                  <div class="timer-controls">
+                    <div id="timer-display" class="timer-display">00.0s</div>
+                    <div class="timer-buttons">
+                      <button id="timer-toggle-btn" class="btn btn-secondary btn-sm" type="button">▶ Mulai</button>
+                      <button id="timer-reset-btn" class="btn btn-ghost btn-sm" type="button">Reset</button>
+                    </div>
+                    <input id="duration-input" name="durationSeconds" type="number" min="0" max="300" step="1" placeholder="Detik" class="duration-mini-input">
+                  </div>
+                </div>
+
+                <!-- Drink Type & Beans -->
+                <div class="two-col">
+                  <div class="field-group">
+                    <label for="drink-input">Jenis Minuman</label>
+                    <select id="drink-input" name="drinkType">
+                      <option value="Espresso">Espresso</option>
+                      <option value="Americano">Americano</option>
+                      <option value="Latte">Latte</option>
+                      <option value="Cappuccino">Cappuccino</option>
+                      <option value="Long Black">Long Black</option>
+                      <option value="Iced Espresso">Iced Espresso</option>
+                      <option value="Lainnya">Lainnya</option>
+                    </select>
+                  </div>
+
+                  <div class="field-group">
+                    <label for="beans-input">Biji Kopi / Beans</label>
+                    <input id="beans-input" name="beans" type="text" maxlength="80" placeholder="cth: Gayo Honey / House Blend" list="beans-suggestions">
+                    <datalist id="beans-suggestions"></datalist>
+                  </div>
+                </div>
+
+                <!-- Taste Feedback & Notes -->
+                <div class="field-group">
+                  <label>Evaluasi Rasa (Opsional)</label>
+                  <div class="taste-row" role="group" aria-label="Evaluasi rasa">
+                    <button type="button" class="taste-btn" data-taste="under">🍋 Asam (Under)</button>
+                    <button type="button" class="taste-btn" data-taste="balanced">🍯 Pas (Sweet)</button>
+                    <button type="button" class="taste-btn" data-taste="over">🔥 Pahit (Over)</button>
+                  </div>
+                  <input type="hidden" id="taste-input" name="taste" value="">
+                </div>
+
+                <div class="field-group">
+                  <label for="notes-input">Catatan (Opsional)</label>
+                  <input id="notes-input" name="notes" type="text" maxlength="240" placeholder="cth: Grind size 12, crema tebal">
+                </div>
+
+                <button id="save-shot-btn" class="btn btn-primary btn-lg" type="submit">
+                  ☕ Simpan Shot Espresso
+                </button>
+              </form>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: MONTHLY STATISTICS -->
+      <section id="tab-stats" class="tab-panel" aria-labelledby="tab-stats-heading">
+        <div class="stats-toolbar card">
+          <div>
+            <span class="eyebrow">Laporan Per Bulan</span>
+            <h2 id="tab-stats-heading" class="card-title">Statistik Espresso Bulanan</h2>
+          </div>
+          <div class="month-switcher">
+            <button id="prev-month-btn" class="icon-btn" type="button" aria-label="Bulan sebelumnya">◀</button>
+            <input id="month-picker" type="month" aria-label="Pilih bulan">
+            <button id="next-month-btn" class="icon-btn" type="button" aria-label="Bulan berikutnya">▶</button>
+          </div>
+        </div>
+
+        <!-- Monthly KPI Grid -->
+        <div class="kpi-grid">
+          <article class="card kpi-card">
+            <span class="kpi-label">Total Espresso</span>
+            <strong id="kpi-total-shots" class="kpi-value">0</strong>
+            <span id="kpi-avg-day" class="kpi-sub">0 shot / hari aktif</span>
+          </article>
+          <article class="card kpi-card">
+            <span class="kpi-label">Total Gramasi Kopi</span>
+            <strong id="kpi-total-dose" class="kpi-value">0 g</strong>
+            <span id="kpi-total-kg" class="kpi-sub">0.00 kg biji kopi</span>
+          </article>
+          <article class="card kpi-card">
+            <span class="kpi-label">Rata-rata Gramasi</span>
+            <strong id="kpi-avg-dose" class="kpi-value">0 g</strong>
+            <span id="kpi-total-yield" class="kpi-sub">Total yield: 0 g</span>
+          </article>
+          <article class="card kpi-card">
+            <span class="kpi-label">Hari Paling Aktif</span>
+            <strong id="kpi-peak-day" class="kpi-value">—</strong>
+            <span id="kpi-active-days" class="kpi-sub">0 hari aktif bulan ini</span>
+          </article>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+          <article class="card chart-card">
+            <div class="card-header">
+              <div>
+                <span class="eyebrow">Distribusi Harian</span>
+                <h3 class="card-title">Aktivitas per Tanggal</h3>
+              </div>
+              <div class="segmented" role="group" aria-label="Metrik grafik harian">
+                <button type="button" class="seg-btn is-active" data-chart-metric="count">Shot</button>
+                <button type="button" class="seg-btn" data-chart-metric="doseGrams">Gramasi (g)</button>
+              </div>
+            </div>
+            <div id="daily-chart-container" class="chart-box"></div>
+            <p id="daily-chart-tooltip" class="chart-tooltip">Ketuk atau arahkan kursor ke batang grafik untuk melihat detail tanggal.</p>
+          </article>
+
+          <article class="card chart-card">
+            <div class="card-header">
+              <div>
+                <span class="eyebrow">Perbandingan</span>
+                <h3 class="card-title">Tren 6 Bulan Terakhir</h3>
+              </div>
+            </div>
+            <div id="monthly-trend-container" class="chart-box"></div>
+          </article>
+        </div>
+
+        <!-- Breakdown Grid -->
+        <div class="charts-grid">
+          <article class="card">
+            <span class="eyebrow">Preferensi</span>
+            <h3 class="card-title">Jenis Minuman</h3>
+            <div id="drink-breakdown" class="breakdown-list"></div>
+          </article>
+
+          <article class="card">
+            <span class="eyebrow">Konsumsi Biji</span>
+            <h3 class="card-title">Biji Kopi Digunakan</h3>
+            <div id="beans-breakdown" class="breakdown-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- TAB 3: HISTORY -->
+      <section id="tab-history" class="tab-panel" aria-labelledby="tab-history-heading">
+        <article class="card">
+          <div class="history-toolbar">
+            <div>
+              <span class="eyebrow">Log Lengkap</span>
+              <h2 id="tab-history-heading" class="card-title">Riwayat Espresso</h2>
+            </div>
+            <div class="history-filters">
+              <input id="history-search" type="search" placeholder="Cari beans atau catatan...">
+              <input id="history-month-filter" type="month" aria-label="Filter bulan riwayat">
+              <button id="clear-history-filter-btn" class="btn btn-ghost btn-sm" type="button">Semua</button>
+            </div>
+          </div>
+          <div id="history-list" class="history-list"></div>
+        </article>
+      </section>
+
+      <!-- TAB 4: SETTINGS & SYNC -->
+      <section id="tab-settings" class="tab-panel" aria-labelledby="tab-settings-heading">
+        <div class="settings-grid">
+          <article class="card">
+            <span class="eyebrow">Preferensi Barista</span>
+            <h2 id="tab-settings-heading" class="card-title">Pengaturan Default</h2>
+
+            <form id="settings-form" class="shot-form">
+              <div class="two-col">
+                <div class="field-group">
+                  <label for="setting-dose">Default Dose (g)</label>
+                  <input id="setting-dose" type="number" step="0.5" min="1" max="100" required>
+                </div>
+                <div class="field-group">
+                  <label for="setting-yield">Default Yield (g)</label>
+                  <input id="setting-yield" type="number" step="0.5" min="0" max="300" required>
+                </div>
+              </div>
+
+              <div class="two-col">
+                <div class="field-group">
+                  <label for="setting-target">Target / Batas Shot Harian</label>
+                  <input id="setting-target" type="number" step="1" min="1" max="30" required>
+                </div>
+                <div class="field-group">
+                  <label for="setting-drink">Minuman Default</label>
+                  <select id="setting-drink">
+                    <option value="Espresso">Espresso</option>
+                    <option value="Americano">Americano</option>
+                    <option value="Latte">Latte</option>
+                    <option value="Cappuccino">Cappuccino</option>
+                    <option value="Long Black">Long Black</option>
+                    <option value="Iced Espresso">Iced Espresso</option>
+                    <option value="Lainnya">Lainnya</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-group preset-editor-section" id="preset-editor-section">
+                <div class="field-label-row">
+                  <label>Preset Gramasi Cepat (g)</label>
+                  <button id="reset-presets-btn" class="link-btn" type="button">Reset Default</button>
+                </div>
+                <div id="preset-editor-list" class="preset-editor-list"></div>
+                <button id="add-preset-btn" class="btn btn-secondary btn-sm" type="button">+ Tambah Preset</button>
+              </div>
+
+              <button class="btn btn-primary" type="submit">Simpan Pengaturan</button>
+            </form>
+          </article>
+
+          <article class="card">
+            <span class="eyebrow">Akses PC &amp; Handphone</span>
+            <h2 class="card-title">Sinkronisasi &amp; Backup Data</h2>
+
+            <div class="network-box" id="network-info-box">
+              <p class="helper-note">Mendeteksi koneksi server...</p>
+            </div>
+
+            <div class="backup-actions">
+              <button id="export-json-btn" class="btn btn-secondary" type="button">⬇ Export JSON</button>
+              <button id="export-csv-btn" class="btn btn-secondary" type="button">⬇ Export CSV (Excel)</button>
+              <label class="btn btn-secondary file-btn">
+                ⬆ Import JSON
+                <input id="import-json-input" type="file" accept="application/json,.json" hidden>
+              </label>
+            </div>
+
+            <div class="danger-zone">
+              <h3>Zona Berbahaya</h3>
+              <p class="helper-note">Hapus permanen seluruh riwayat espresso, statistik bulanan, dan reset pengaturan ke awal.</p>
+              <button id="reset-all-btn" class="btn btn-outline-danger btn-sm" type="button">Hapus Semua Data Permanen</button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav" aria-label="Navigasi mobile">
+      <button class="mobile-nav-btn is-active" data-tab="brew" type="button">
+        <span class="m-icon">☕</span>
+        <span>Catat</span>
+      </button>
+      <button class="mobile-nav-btn" data-tab="stats" type="button">
+        <span class="m-icon">📊</span>
+        <span>Bulanan</span>
+      </button>
+      <button class="mobile-nav-btn" data-tab="history" type="button">
+        <span class="m-icon">🧾</span>
+        <span>Riwayat</span>
+      </button>
+      <button class="mobile-nav-btn" data-tab="settings" type="button">
+        <span class="m-icon">⚙️</span>
+        <span>Atur</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-message"></span>
+    <button id="toast-action" class="toast-action" type="button" hidden>Undo</button>
+  </div>
+
+  <script type="module" src="/app.js?v=2"></script>
+</body>
+</html>

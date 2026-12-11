@@ -1,0 +1,17 @@
+{
+  "name": "Cremalpha — Espresso Counter & Gramasi",
+  "short_name": "Cremalpha",
+  "description": "Catat jumlah espresso, gramasi kopi, reset sesi, dan pantau statistik bulanan di PC maupun handphone.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#130e0c",
+  "theme_color": "#c98a4b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

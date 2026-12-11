@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Local espresso logs & temp files (keep personal data private)
+data/
+
+# Environment & logs
+.env
+.env.*
+*.log
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
