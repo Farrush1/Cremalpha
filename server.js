@@ -8,7 +8,9 @@ import { EspressoStore } from './src/store.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const DEFAULT_DATA_FILE = path.join(__dirname, 'data', 'cremalpha.json');
+const DEFAULT_DATA_FILE = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'cremalpha.json')
+  : path.join(__dirname, 'data', 'cremalpha.json');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -198,6 +200,17 @@ export function createAppServer({ dataFile = DEFAULT_DATA_FILE } = {}) {
   });
 
   return { server, store };
+}
+
+let vercelServerInstance;
+
+export default function handler(req, res) {
+  if (!vercelServerInstance) {
+    vercelServerInstance = createAppServer({
+      dataFile: process.env.CREMALPHA_DATA_FILE || DEFAULT_DATA_FILE
+    }).server;
+  }
+  vercelServerInstance.emit('request', req, res);
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
