@@ -114,8 +114,9 @@ async function serveStatic(res, reqPath) {
  */
 export function createAppServer({ dataFile = DEFAULT_DATA_FILE } = {}) {
   const store = new EspressoStore(dataFile);
+  let server;
 
-  const server = http.createServer(async (req, res) => {
+  async function requestHandler(req, res) {
     try {
       const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
       const { pathname } = url;
@@ -125,7 +126,7 @@ export function createAppServer({ dataFile = DEFAULT_DATA_FILE } = {}) {
       }
 
       if (pathname === '/api/network-info' && req.method === 'GET') {
-        const addr = server.address();
+        const addr = server?.address?.();
         const port = typeof addr === 'object' && addr ? addr.port : Number(process.env.PORT || 3000);
         const ips = getLocalIPv4Addresses();
         return sendJson(res, 200, {
@@ -192,25 +193,27 @@ export function createAppServer({ dataFile = DEFAULT_DATA_FILE } = {}) {
         return;
       }
 
-      return serveStatic(res, pathname);
+      return await serveStatic(res, pathname);
     } catch (err) {
       const status = err.statusCode || 500;
       return sendJson(res, status, { error: err.message || 'Internal Server Error' });
     }
-  });
+  }
 
-  return { server, store };
+  server = http.createServer(requestHandler);
+
+  return { server, store, requestHandler };
 }
 
-let vercelServerInstance;
+let vercelAppInstance;
 
-export default function handler(req, res) {
-  if (!vercelServerInstance) {
-    vercelServerInstance = createAppServer({
+export default async function handler(req, res) {
+  if (!vercelAppInstance) {
+    vercelAppInstance = createAppServer({
       dataFile: process.env.CREMALPHA_DATA_FILE || DEFAULT_DATA_FILE
-    }).server;
+    });
   }
-  vercelServerInstance.emit('request', req, res);
+  return vercelAppInstance.requestHandler(req, res);
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
